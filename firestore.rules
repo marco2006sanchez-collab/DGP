@@ -1,0 +1,119 @@
+rules_version = '2';
+// Reglas de seguridad de DGP (Desarrollos González Pinto).
+// Una sola app para todos. El dueño (carlos@mas.cr) decide a qué entra cada persona:
+//   finca, tuche, parqueos o dgp (= el motherboard, ve todo).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner() {
+      return signedIn() && request.auth.token.email != null && request.auth.token.email.lower() == 'carlos@mas.cr';
+    }
+    function myUser() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function myPerm() { return /databases/$(database)/documents/permisos/$(request.auth.token.email.lower()); }
+    // ¿El dueño le dio acceso a esto? (en su cuenta o por su correo)
+    function tiene(neg) {
+      return signedIn() && (
+        (exists(myUser()) && (neg in get(myUser()).data.negocios)) ||
+        (request.auth.token.email != null && exists(myPerm()) && (neg in get(myPerm()).data.negocios)));
+    }
+    // Motherboard: el dueño, o alguien a quien el dueño le dio "dgp"
+    function admin() { return isOwner() || tiene('dgp'); }
+    function negocioValido(neg) { return neg in ['finca', 'tuche', 'parqueos', 'vinos']; }
+
+    // Cuentas: cada quien crea la suya SIN acceso; solo el dueño da o quita acceso.
+    match /users/{uid} {
+      allow read: if admin() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.negocios == []
+                    && request.resource.data.keys().hasOnly(['email', 'nombre', 'negocios', 'creado']);
+      allow update: if isOwner()
+                    || (signedIn() && request.auth.uid == uid
+                        && request.resource.data.negocios == resource.data.negocios
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre', 'email', 'creado']));
+      // Cada quien puede borrar su propia cuenta (Google Play lo exige)
+      allow delete: if isOwner() || (signedIn() && request.auth.uid == uid);
+    }
+
+    // Acceso por correo: el dueño agrega a cada persona. Cada persona solo puede leer el suyo.
+    match /permisos/{email} {
+      allow read: if admin() || (signedIn() && request.auth.token.email != null && request.auth.token.email.lower() == email);
+      allow write: if isOwner();
+    }
+
+    // Movimientos anotados en el motherboard (ingresos y gastos).
+    match /movimientos/{id} {
+      allow read: if admin() || (signedIn() && resource.data.autorUid == request.auth.uid);
+      allow create: if signedIn()
+                    && request.resource.data.autorUid == request.auth.uid
+                    && negocioValido(request.resource.data.negocio)
+                    && (admin() || tiene(request.resource.data.negocio))
+                    && request.resource.data.tipo in ['ingreso', 'gasto']
+                    && request.resource.data.monto is number && request.resource.data.monto > 0
+                    && (admin() || !('categoria' in request.resource.data));
+      allow update, delete: if admin();
+    }
+
+    match /reportes/{id} {
+      allow read: if admin() || tiene(resource.data.negocio);
+      allow create: if signedIn()
+                    && request.resource.data.autorUid == request.auth.uid
+                    && negocioValido(request.resource.data.negocio)
+                    && (admin() || tiene(request.resource.data.negocio));
+      allow update, delete: if admin();
+    }
+
+    match /pendientes/{id} {
+      allow read: if admin() || tiene(resource.data.negocio);
+      allow create, delete: if admin();
+      allow update: if admin()
+                    || (tiene(resource.data.negocio)
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hecho', 'hechoEn', 'hechoPor']));
+    }
+
+    match /planilla/{neg} {
+      allow read, write: if admin();
+    }
+
+    match /inventario/{neg} {
+      allow read: if admin() || tiene(neg);
+      allow write: if admin();
+    }
+
+    // ===== Lo de cada negocio =====
+
+    // Finca: Marcelino maneja animales, alimentos, leche, cultivos, tareas, notas y fotos.
+    // NO ve ni toca la plata (movs), los trabajadores/salarios ni los reportes de otros.
+    match /apps/finca/{col}/{id} {
+      allow read: if admin() || (tiene('finca') && !(col in ['movs', 'trabajadores', 'reportes']));
+      allow write: if admin() || (tiene('finca') && col in ['animales', 'alimentos', 'almov', 'tareas', 'leche', 'cultivos', 'notas', 'fotos']);
+    }
+    match /apps/finca/reportes/{uid} {
+      allow read, write: if admin() || (tiene('finca') && request.auth.uid == uid);
+    }
+    match /apps/finca/reportes/{uid}/items/{id} {
+      allow read, write: if admin() || (tiene('finca') && request.auth.uid == uid);
+    }
+
+    // Tuche: anota facturas, gastos y fotos. Pagos, cobros y ajustes (salario) solo el motherboard.
+    match /apps/tuche/{col}/{id} {
+      allow read: if admin() || tiene('tuche');
+      allow write: if admin() || (tiene('tuche') && !(col in ['pagos', 'cobros', 'ajustes', 'actividad']));
+    }
+
+    // Parqueo: el encargado usa la app completa.
+    match /apps/parqueos/{col}/{id} {
+      allow read: if admin() || tiene('parqueos');
+      allow write: if admin() || (tiene('parqueos') && col != 'actividad');
+    }
+
+    // Bitácora: cada app deja aquí lo que se anota. Nadie la cambia ni la borra (solo el motherboard).
+    // Los de cada negocio la pueden leer para su "Resumen del día".
+    match /apps/{neg}/actividad/{id} {
+      allow read: if admin() || tiene(neg);
+      allow update, delete: if admin();
+      allow create: if admin() || (tiene(neg) && request.resource.data.uid == request.auth.uid);
+    }
+  }
+}

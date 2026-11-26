@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script>window.__NEG="parqueos";window.__shimReady=new Promise(function(r){window.__shimResolve=r});window.claude={use:function(n){return window.__shimReady.then(function(a){return a.use(n)})}};</script>
+<script type="module" src="claude-shim.js"></script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parqueo San José</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-column mobile tool — header with live counts, four tabs, cards and a table. Blue = parking-sign blue. */
+:root{
+  --bg:#eef1f6; --surface:#ffffff; --ink:#14213a; --muted:#5b6578; --line:#d5dbe6; --accent:#1d4ed8; --accent-ink:#ffffff;
+  --ok:#11653d; --ok-bg:#d9f2e3; --bad:#a3221a; --bad-bg:#fbe0dc; --pend-bg:#f3f5f9;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d131e; --surface:#161e2c; --ink:#e7ecf5; --muted:#97a3b8; --line:#283345; --accent:#5b8cff; --accent-ink:#0b1220;
+  --ok:#6fdaa4; --ok-bg:#12321f; --bad:#ff9a90; --bad-bg:#3b1614; --pend-bg:#1b2433; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0d131e; --surface:#161e2c; --ink:#e7ecf5; --muted:#97a3b8; --line:#283345; --accent:#5b8cff; --accent-ink:#0b1220;
+  --ok:#6fdaa4; --ok-bg:#12321f; --bad:#ff9a90; --bad-bg:#3b1614; --pend-bg:#1b2433; color-scheme:dark;}
+
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4}
+body{padding-bottom:84px}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:.01em;text-wrap:balance}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:14px 0 12px}
+.brand{display:flex;align-items:center;gap:10px}
+.sign{width:38px;height:38px;border-radius:7px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:28px;line-height:1}
+.brand h1{font-size:26px;font-weight:700}
+.brand small{display:block;color:var(--muted);font-size:13px;font-family:var(--body)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-family:var(--display);font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:12.5px;color:var(--muted)}
+.stat.alert{background:var(--bad-bg);border-color:transparent}
+.stat.alert b{color:var(--bad)}
+
+.banner{display:none;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--bad-bg);color:var(--bad);font-size:14px}
+.banner.on{display:block}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{padding:10px 4px 12px;text-align:center;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px;border-top:3px solid transparent}
+nav.tabs a[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
+nav.tabs svg{display:block;margin:0 auto 2px;width:22px;height:22px}
+
+main section{display:none;padding-top:16px}
+main section.on{display:grid;gap:14px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sec-head h2{font-size:24px}
+.note{color:var(--muted);font-size:13.5px;margin:0}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+form.card{display:grid;gap:12px}
+label.f{display:grid;gap:5px;font-weight:600;font-size:14px}
+input[type=text],input[type=date],input[type=datetime-local],input[type=search],select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.plate{text-transform:uppercase;font-family:var(--display);font-size:22px;letter-spacing:.06em}
+.row{display:flex;gap:8px;align-items:end}
+.row > *{flex:1}
+.btn{border:0;border-radius:10px;padding:12px 16px;font-weight:600;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.btn.small{padding:8px 12px;font-size:14px;flex:0 0 auto}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.photo-in{position:relative;display:grid;place-items:center;min-height:120px;border:2px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center;padding:12px;cursor:pointer;overflow:hidden}
+.photo-in input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.photo-in img{max-width:100%;max-height:220px;border-radius:8px;display:block}
+.photo-in.filled{border-style:solid}
+
+.list{display:grid;gap:10px}
+.car{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center}
+.thumb{width:72px;height:56px;border-radius:8px;background:var(--pend-bg);display:grid;place-items:center;font-size:11px;color:var(--muted);text-align:center;overflow:hidden;line-height:1.1}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb.has{cursor:zoom-in}
+.car .plate{font-size:20px}
+.meta{font-size:13.5px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:22px 12px}
+
+.hist .car{grid-template-columns:56px 56px 1fr}
+.hist .thumb{width:56px;height:44px}
+
+.tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.04em}
+td{padding:0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}
+td > .c{padding:12px}
+tr:last-child td{border-bottom:0}
+tr.ok td{background:var(--ok-bg)}
+tr.bad td{background:var(--bad-bg)}
+tr.ok .who{color:var(--ok)}
+tr.bad .who{color:var(--bad)}
+.who{all:unset;display:block;padding:12px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.who:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.pill{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+tr.ok .pill{color:var(--ok)} tr.bad .pill{color:var(--bad)} tr.pend .pill{color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+details.card summary{cursor:pointer;font-weight:600;color:var(--accent);list-style:none}
+details.card summary::-webkit-details-marker{display:none}
+details.card[open] summary{margin-bottom:12px}
+
+.modal{position:fixed;inset:0;background:rgba(8,12,20,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.modal.on{display:flex}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:grid;gap:14px}
+@media (min-width:600px){.modal{align-items:center}.sheet{border-radius:16px}}
+.sheet h3{font-size:24px}
+.sheet .x{position:sticky;top:0;justify-self:end;background:none;border:0;font-size:15px;color:var(--muted);cursor:pointer;padding:4px}
+.pagos{display:grid;gap:8px}
+.pago{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px}
+.pago .thumb{width:56px;height:44px}
+.viewer img{max-width:100%;border-radius:10px;display:block;margin:0 auto}
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;display:none;max-width:90%;pointer-events:none}
+.toast.on{display:block}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(16px)}to{transform:none}}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="sign" aria-hidden="true">P</div>
+      <div><h1>Parqueo San José</h1><small id="hoy"></small></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sDentro">0</b><span>Carros adentro</span></div>
+      <div class="stat"><b id="sHoy">0</b><span>Ingresos hoy</span></div>
+      <div class="stat" id="sVencBox"><b id="sVenc">0</b><span>Mensuales vencidos</span></div>
+    </div>
+    <div class="banner" id="banner" role="status"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- INGRESO -->
+  <section id="ingreso">
+    <div class="sec-head"><h2>Ingreso de carro</h2></div>
+    <form class="card" id="fIngreso" autocomplete="off">
+      <label class="f" for="inPlaca">Placa
+        <input type="text" id="inPlaca" class="plate" placeholder="BCD-123" maxlength="12" required>
+      </label>
+      <div class="row">
+        <label class="f" for="inHora">Hora de entrada
+          <input type="datetime-local" id="inHora" required>
+        </label>
+        <button type="button" class="btn ghost small" id="inAhora">Ahora</button>
+      </div>
+      <div class="f">Foto del carro
+        <label class="photo-in" id="inFotoBox" for="inFoto"><span>Toca para tomar la foto</span>
+          <input type="file" id="inFoto" accept="image/*" capture="environment">
+        </label>
+      </div>
+      <button class="btn" type="submit" id="inBtn">Registrar ingreso</button>
+      <p class="note">Las fotos de ingreso y salida se borran solas a los 14 días.</p>
+    </form>
+    <div class="sec-head"><h2>Adentro ahora</h2><span class="note" id="dentroCount"></span></div>
+    <div class="list" id="dentroLista1"></div>
+  </section>
+
+  <!-- SALIDA -->
+  <section id="salida">
+    <div class="sec-head"><h2>Egreso de carro</h2></div>
+    <input type="search" id="buscaSalida" placeholder="Buscar placa…" aria-label="Buscar placa">
+    <div class="list" id="dentroLista2"></div>
+  </section>
+
+  <!-- MENSUALES -->
+  <section id="mensuales">
+    <div class="sec-head"><h2>Clientes mensuales</h2><span class="note" id="cliCount"></span></div>
+    <details class="card" id="addCli">
+      <summary>+ Agregar cliente mensual</summary>
+      <form id="fCliente" autocomplete="off" style="display:grid;gap:12px">
+        <label class="f" for="cNombre">Nombre completo
+          <input type="text" id="cNombre" required maxlength="80">
+        </label>
+        <div class="row">
+          <label class="f" for="cCampo">Número de campo
+            <input type="text" id="cCampo" required maxlength="10" inputmode="numeric">
+          </label>
+          <label class="f" for="cFecha">Fecha de pago
+            <input type="date" id="cFecha" required>
+          </label>
+        </div>
+        <p class="note">Se cobra cada mes el mismo día de esta fecha.</p>
+        <button class="btn" type="submit">Guardar cliente</button>
+      </form>
+    </details>
+    <div class="legend">
+      <span><i style="background:var(--ok-bg);border:1px solid var(--ok)"></i>Con comprobante</span>
+      <span><i style="background:var(--bad-bg);border:1px solid var(--bad)"></i>Fecha pasada sin comprobante</span>
+      <span><i style="background:var(--pend-bg);border:1px solid var(--line)"></i>Aún no vence</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Nombre completo</th><th>Campo</th><th>Fecha de pago</th></tr></thead>
+        <tbody id="cliBody"></tbody>
+      </table>
+    </div>
+    <p class="note">Toca un nombre para agregar el comprobante de pago.</p>
+  </section>
+
+  <!-- HISTORIAL -->
+  <section id="historial">
+    <div class="sec-head"><h2>Historial</h2><span class="note">Últimos 150 movimientos</span></div>
+    <input type="search" id="buscaHist" placeholder="Buscar placa…" aria-label="Buscar placa en historial">
+    <div class="list hist" id="histLista"></div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Secciones">
+  <a href="#ingreso" data-tab="ingreso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>Ingreso</a>
+  <a href="#salida" data-tab="salida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Salida</a>
+  <a href="#mensuales" data-tab="mensuales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Mensuales</a>
+  <a href="#historial" data-tab="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historial</a>
+</nav>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DAY = 864e5, KEEP = 14 * DAY;
+let db = null;
+const S = { dentro: [], hist: [], clientes: [] };
+const fotoCache = new Map();
+
+/* ---------- fechas ---------- */
+const pad = n => String(n).padStart(2, "0");
+const toInput = ms => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseYmd = s => { const [y,m,d] = String(s).split("-").map(Number); return new Date(y, m-1, d); };
+const fHora = ms => new Date(ms).toLocaleTimeString("es-CR", {hour:"numeric", minute:"2-digit"});
+const fFecha = d => d.toLocaleDateString("es-CR", {day:"numeric", month:"short", year: d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined});
+const fFH = ms => `${fFecha(new Date(ms))} · ${fHora(ms)}`;
+const dur = ms => { const m = Math.max(0, Math.round(ms/6e4)); const h = Math.floor(m/60); return h ? `${h} h ${m%60} min` : `${m} min`; };
+const mesNombre = d => d.toLocaleDateString("es-CR", {month:"long", year:"numeric"});
+
+function dueOf(y, m, dia){ const last = new Date(y, m+1, 0).getDate(); return new Date(y, m, Math.min(dia, last)); }
+const pkey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+
+/* Estado de un cliente mensual.
+   ok   = el periodo vigente tiene comprobante y no hay meses atrasados
+   bad  = alguna fecha de pago ya pasó sin comprobante
+   pend = aún no vence (o vence hoy) y no hay comprobante */
+function estado(c){
+  const today = parseYmd(ymd(new Date()));
+  const start = parseYmd(c.inicio); const dia = start.getDate(); const pagos = c.pagos || {};
+  const deudas = []; let y = start.getFullYear(), m = start.getMonth(), cur = null, g = 0;
+  while (g++ < 240){
+    const d = dueOf(y, m, dia); if (d > today) break;
+    cur = d; if (!pagos[pkey(d)] && d < today) deudas.push(d);
+    m++; if (m > 11){ m = 0; y++; }
+  }
+  const next = dueOf(y, m, dia);
+  if (deudas.length) return { t:"bad", fecha:deudas[0], pill: deudas.length > 1 ? `${deudas.length} meses sin pagar` : "Vencido", porPagar:deudas[0], deudas };
+  if (cur && pagos[pkey(cur)]) return { t:"ok", fecha:next, pill:"Al día", porPagar:next, deudas };
+  if (cur) return { t:"pend", fecha:cur, pill:"Vence hoy", porPagar:cur, deudas };
+  if (pagos[pkey(next)]) return { t:"ok", fecha:next, pill:"Pagado", porPagar:dueOf(next.getFullYear(), next.getMonth()+1, dia), deudas };
+  return { t:"pend", fecha:next, pill:"Pendiente", porPagar:next, deudas };
+}
+
+/* ---------- utilidades UI ---------- */
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), 2600); }
+function banner(msg){ const b = $("#banner"); b.textContent = msg || ""; b.classList.toggle("on", !!msg); }
+function errMsg(e){
+  const c = e && e.code;
+  if (c === "quota_exceeded") return "La base de datos está llena. Borra registros viejos para seguir guardando.";
+  if (c === "invalid_argument") return "No se pudo guardar: tu cuenta no tiene permiso de escritura o la foto es muy grande.";
+  if (c === "revoked") return "Se perdió el acceso a la base de datos. Vuelve a abrir la página.";
+  return "No se pudo guardar. Revisa la conexión e intenta de nuevo.";
+}
+const okImg = u => typeof u === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
+
+async function comprimir(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    let max = 1000, q = 0.62, out = "";
+    for (let k = 0; k < 6; k++){
+      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      out = c.toDataURL("image/jpeg", q);
+      if (out.length < 200000) break;
+      max = Math.round(max * 0.8); q = Math.max(0.4, q - 0.06);
+    }
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+function photoInput(box, input){
+  const holder = { data: null };
+  input.addEventListener("change", async () => {
+    const f = input.files && input.files[0]; if (!f) return;
+    box.querySelector("span") && (box.querySelector("span").textContent = "Procesando…");
+    holder.busy = true;
+    try {
+      holder.data = await comprimir(f);
+      box.classList.add("filled");
+      box.querySelectorAll("img").forEach(i => i.remove());
+      const sp = box.querySelector("span"); if (sp) sp.style.display = "none";
+      const im = document.createElement("img"); im.src = holder.data; im.alt = "Vista previa"; box.insertBefore(im, input);
+    } catch { holder.data = null; toast("No se pudo leer la foto. Intenta otra vez."); }
+    finally { holder.busy = false; }
+  });
+  holder.reset = () => { holder.data = null; input.value = ""; box.classList.remove("filled"); box.querySelectorAll("img").forEach(i => i.remove()); const sp = box.querySelector("span"); if (sp){ sp.style.display = ""; sp.textContent = "Toca para tomar la foto"; } };
+  return holder;
+}
+
+async function guardarFoto(data, tipo){
+  const ref = db.collection("fotos").doc();
+  await ref.set({ data, tipo, creado: Date.now() });
+  fotoCache.set(ref.id, Promise.resolve(data));
+  return ref.id;
+}
+function getFoto(id){
+  if (!id || !db) return Promise.resolve(null);
+  if (fotoCache.has(id)) return fotoCache.get(id);
+  const p = db.doc("fotos/" + id).get().then(s => s.exists ? s.data().data : null).catch(() => { fotoCache.delete(id); return null; });
+  fotoCache.set(id, p); return p;
+}
+function thumb(id, sinTexto){ return id ? `<div class="thumb" data-foto="${esc(id)}">…</div>` : `<div class="thumb">${sinTexto || "Sin foto"}</div>`; }
+function hydrate(root){
+  root.querySelectorAll("[data-foto]").forEach(async el => {
+    const id = el.dataset.foto; el.removeAttribute("data-foto");
+    const u = await getFoto(id);
+    if (okImg(u)){ el.innerHTML = `<img src="${u}" alt="">`; el.classList.add("has"); el.onclick = () => verFoto(u); el.tabIndex = 0; el.onkeydown = e => { if (e.key === "Enter") verFoto(u); }; }
+    else el.textContent = "Foto borrada";
+  });
+}
+
+/* ---------- modal ---------- */
+function abrir(html){ $("#sheet").innerHTML = `<button class="x" type="button" data-close>Cerrar ✕</button>` + html; $("#modal").classList.add("on"); hydrate($("#sheet")); }
+function cerrar(){ $("#modal").classList.remove("on"); $("#sheet").innerHTML = ""; }
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal" || e.target.closest("[data-close]")) cerrar(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
+function verFoto(u){ abrir(`<div class="viewer"><img src="${u}" alt="Foto"></div>`); }
+
+/* ---------- pestañas ---------- */
+const TABS = ["ingreso","salida","mensuales","historial"];
+function showTab(){
+  const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "ingreso";
+  TABS.forEach(x => $("#" + x).classList.toggle("on", x === t));
+  document.querySelectorAll("nav.tabs a").forEach(a => a.dataset.tab === t ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+}
+addEventListener("hashchange", showTab);
+
+/* ---------- render ---------- */
+function renderStats(){
+  const hoy = ymd(new Date());
+  $("#hoy").textContent = new Date().toLocaleDateString("es-CR", {weekday:"long", day:"numeric", month:"long"});
+  $("#sDentro").textContent = S.dentro.length;
+  $("#sHoy").textContent = S.hoyN != null ? S.hoyN : S.hist.filter(m => ymd(new Date(m.entrada)) === hoy).length;
+  const venc = S.clientes.filter(c => estado(c).t === "bad").length;
+  $("#sVenc").textContent = venc; $("#sVencBox").classList.toggle("alert", venc > 0);
+}
+
+function carCard(m, conBoton){
+  return `<div class="card car">
+    ${thumb(m.fotoEntrada)}
+    <div><div class="plate">${esc(m.placa)}</div>
+      <div class="meta">Entró ${fFH(m.entrada)} · ${dur(Date.now() - m.entrada)}</div></div>
+    ${conBoton ? `<button class="btn small" type="button" data-salida="${esc(m.id)}">Salida</button>` : ""}
+  </div>`;
+}
+function renderDentro(){
+  const lista = [...S.dentro].sort((a,b) => b.entrada - a.entrada);
+  $("#dentroCount").textContent = lista.length ? `${lista.length} carro${lista.length>1?"s":""}` : "";
+  const vacio = `<div class="card empty">No hay carros adentro.</div>`;
+  const l1 = $("#dentroLista1"); l1.innerHTML = lista.length ? lista.map(m => carCard(m, true)).join("") : vacio; hydrate(l1);
+  const q = $("#buscaSalida").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const f = q ? lista.filter(m => m.placa.replace(/[^A-Z0-9]/g, "").includes(q)) : lista;
+  const l2 = $("#dentroLista2"); l2.innerHTML = f.length ? f.map(m => carCard(m, true)).join("") : (q ? `<div class="card empty">Ninguna placa coincide.</div>` : vacio); hydrate(l2);
+}
+function renderHist(){
+  const q = $("#buscaHist").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const f = q ? S.hist.filter(m => m.placa.replace(/[^A-Z0-9]/g, "").includes(q)) : S.hist;
+  const el = $("#histLista");
+  el.innerHTML = f.length ? f.map(m => `<div class="card car">
+      ${thumb(m.fotoEntrada)}${m.estado === "fuera" ? thumb(m.fotoSalida, "Sin comprobante") : `<div class="thumb">Adentro</div>`}
+      <div><div class="plate">${esc(m.placa)}</div>
+        <div class="meta">Entró ${fFH(m.entrada)}${m.salida ? `<br>Salió ${fFH(m.salida)} · ${dur(m.salida - m.entrada)}` : ""}</div></div>
+    </div>`).join("") : `<div class="card empty">${q ? "Ninguna placa coincide." : "Todavía no hay movimientos."}</div>`;
+  hydrate(el);
+}
+function renderClientes(){
+  const orden = { bad:0, pend:1, ok:2 };
+  const rows = S.clientes.map(c => ({ c, e: estado(c) }))
+    .sort((a,b) => orden[a.e.t] - orden[b.e.t] || String(a.c.campo).localeCompare(String(b.c.campo), "es", {numeric:true}));
+  $("#cliCount").textContent = rows.length ? `${rows.length} cliente${rows.length>1?"s":""}` : "";
+  $("#cliBody").innerHTML = rows.length ? rows.map(({c,e}) => `<tr class="${e.t}">
+      <td><button class="who" type="button" data-cli="${esc(c.id)}">${esc(c.nombre)}</button></td>
+      <td><div class="c">${esc(c.campo)}</div></td>
+      <td><div class="c">${fFecha(e.fecha)}<br><span class="pill">${e.pill}</span></div></td>
+    </tr>`).join("") : `<tr><td colspan="3"><div class="c empty">Aún no hay clientes mensuales. Agrégalos arriba.</div></td></tr>`;
+}
+function renderAll(){ renderStats(); renderDentro(); renderHist(); renderClientes(); }
+
+/* ---------- ingreso ---------- */
+const inFoto = photoInput($("#inFotoBox"), $("#inFoto"));
+function horaAhora(){ $("#inHora").value = toInput(Date.now()); delete $("#inHora").dataset.manual; }
+horaAhora();
+$("#inHora").addEventListener("input", () => $("#inHora").dataset.manual = "1");
+$("#inAhora").onclick = horaAhora;
+$("#inPlaca").addEventListener("input", e => e.target.value = e.target.value.toUpperCase());
+$("#fIngreso").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!db) return toast("Sin conexión a la base de datos.");
+  const placa = $("#inPlaca").value.trim().toUpperCase();
+  const entrada = $("#inHora").dataset.manual ? new Date($("#inHora").value).getTime() : Math.floor(Date.now() / 6e4) * 6e4;
+  if (!placa || !entrada) return toast("Escribe la placa y la hora.");
+  if (inFoto.busy) return toast("Espera, la foto se está procesando.");
+  if (!inFoto.data) return toast("Falta la foto del carro.");
+  if (S.dentro.some(m => m.placa === placa)) return toast(`${placa} ya está registrado adentro.`);
+  const b = $("#inBtn"); b.disabled = true; b.textContent = "Guardando…";
+  try {
+    const fid = await guardarFoto(inFoto.data, "entrada");
+    await db.collection("movimientos").doc().set({ placa, entrada, fotoEntrada: fid, estado: "dentro", salida: 0, fotoSalida: "" });
+    toast(`Ingreso de ${placa} registrado`);
+    $("#inPlaca").value = ""; inFoto.reset(); horaAhora();
+  } catch (err){ toast(errMsg(err)); }
+  finally { b.disabled = false; b.textContent = "Registrar ingreso"; }
+});
+
+/* ---------- salida ---------- */
+document.addEventListener("click", e => {
+  const s = e.target.closest("[data-salida]"); if (s) return abrirSalida(s.dataset.salida);
+  const c = e.target.closest("[data-cli]"); if (c) return abrirCliente(c.dataset.cli);
+});
+function abrirSalida(id){
+  const m = S.dentro.find(x => x.id === id); if (!m) return;
+  abrir(`<h3>Salida · <span class="plate">${esc(m.placa)}</span></h3>
+    <div class="car">${thumb(m.fotoEntrada)}<div class="meta">Entró ${fFH(m.entrada)}<br>Tiempo: ${dur(Date.now() - m.entrada)}</div></div>
+    <form id="fSalida" style="display:grid;gap:12px">
+      <div class="row"><label class="f" for="outHora">Hora de salida<input type="datetime-local" id="outHora" required value="${toInput(Date.now())}"></label></div>
+      <div class="f">Foto del comprobante
+        <label class="photo-in" id="outFotoBox" for="outFoto"><span>Toca para tomar la foto</span><input type="file" id="outFoto" accept="image/*" capture="environment"></label>
+      </div>
+      <button class="btn" type="submit" id="outBtn">Registrar salida</button>
+    </form>`);
+  const foto = photoInput($("#outFotoBox"), $("#outFoto"));
+  $("#outHora").addEventListener("input", () => $("#outHora").dataset.manual = "1");
+  $("#fSalida").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const salida = $("#outHora").dataset.manual ? new Date($("#outHora").value).getTime() : Math.max(m.entrada, Math.floor(Date.now() / 6e4) * 6e4);
+    if (!salida) return toast("Indica la hora de salida.");
+    if (salida < m.entrada) return toast("La salida no puede ser antes de la entrada.");
+    if (foto.busy) return toast("Espera, la foto se está procesando.");
+    if (!foto.data) return toast("Falta la foto del comprobante.");
+    const b = $("#outBtn"); b.disabled = true; b.textContent = "Guardando…";
+    try {
+      const fid = await guardarFoto(foto.data, "salida");
+      await db.doc("movimientos/" + m.id).update({ estado: "fuera", salida, fotoSalida: fid });
+      cerrar(); toast(`Salida de ${m.placa} registrada · ${dur(salida - m.entrada)}`);
+    } catch (err){ toast(errMsg(err)); b.disabled = false; b.textContent = "Registrar salida"; }
+  });
+}
+
+/* ---------- clientes ---------- */
+$("#fCliente").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!db) return toast("Sin conexión a la base de datos.");
+  const nombre = $("#cNombre").value.trim(), campo = $("#cCampo").value.trim(), inicio = $("#cFecha").value;
+  if (!nombre || !campo || !inicio) return;
+  try {
+    await db.collection("clientes").doc().set({ nombre, campo, inicio, pagos: {}, creado: Date.now() });
+    e.target.reset(); $("#addCli").open = false; toast(`${nombre} agregado`);
+  } catch (err){ toast(errMsg(err)); }
+});
+
+function abrirCliente(id){
+  const c = S.clientes.find(x => x.id === id); if (!c) return;
+  const e = estado(c); const start = parseYmd(c.inicio); const dia = start.getDate(); const pagos = c.pagos || {};
+  // periodos: desde el inicio hasta 2 meses después del próximo, mostrando los últimos 14
+  const per = []; let y = start.getFullYear(), m = start.getMonth(), g = 0;
+  const tope = new Date(e.porPagar.getFullYear(), e.porPagar.getMonth() + 2, 1);
+  while (g++ < 240){ const d = dueOf(y, m, dia); if (d >= tope) break; per.push(d); m++; if (m > 11){ m = 0; y++; } }
+  const opts = per.slice(-14).reverse().map(d => {
+    const k = pkey(d); const p = pagos[k];
+    return `<option value="${k}" ${k === pkey(e.porPagar) ? "selected" : ""}>${mesNombre(d)} — vence ${fFecha(d)}${p ? " ✓ pagado" : ""}</option>`;
+  }).join("");
+  const hist = Object.keys(pagos).sort().reverse().map(k => {
+    const p = pagos[k]; const d = parseYmd(k + "-01");
+    return `<div class="pago">${thumb(p.fotoId)}<div><b>${mesNombre(d)}</b><div class="meta">Registrado ${fFH(p.fecha)}</div></div>
+      <button class="btn danger small" type="button" data-quitar="${esc(k)}">Quitar</button></div>`;
+  }).join("");
+  const estadoTxt = e.t === "bad" ? `Fecha pasada sin comprobante: ${e.deudas.map(d => fFecha(d)).join(", ")}` : e.t === "ok" ? `Al día · próximo pago ${fFecha(e.fecha)}` : `Pendiente · vence ${fFecha(e.fecha)}`;
+  abrir(`<h3>${esc(c.nombre)}</h3>
+    <div class="meta">Campo ${esc(c.campo)} · paga el día ${dia} de cada mes</div>
+    <div class="card" style="background:var(${e.t === "bad" ? "--bad-bg" : e.t === "ok" ? "--ok-bg" : "--pend-bg"});border:0;color:var(${e.t === "bad" ? "--bad" : e.t === "ok" ? "--ok" : "--ink"});font-weight:600">${estadoTxt}</div>
+    <form id="fPago" style="display:grid;gap:12px">
+      <h3 style="font-size:20px">Agregar comprobante de pago</h3>
+      <label class="f" for="pPeriodo">Mes que paga<select id="pPeriodo">${opts}</select></label>
+      <div class="f">Foto del comprobante
+        <label class="photo-in" id="pFotoBox" for="pFoto"><span>Toca para tomar o elegir la foto</span><input type="file" id="pFoto" accept="image/*"></label>
+      </div>
+      <button class="btn" type="submit" id="pBtn">Guardar comprobante</button>
+    </form>
+    ${hist ? `<h3 style="font-size:20px">Pagos registrados</h3><div class="pagos">${hist}</div>` : ""}
+    <details><summary class="note" style="cursor:pointer">Editar o eliminar cliente</summary>
+      <form id="fEdit" style="display:grid;gap:12px;margin-top:12px">
+        <label class="f" for="eNombre">Nombre completo<input type="text" id="eNombre" value="${esc(c.nombre)}" required maxlength="80"></label>
+        <div class="row">
+          <label class="f" for="eCampo">Campo<input type="text" id="eCampo" value="${esc(c.campo)}" required maxlength="10"></label>
+          <label class="f" for="eFecha">Fecha de pago<input type="date" id="eFecha" value="${esc(c.inicio)}" required></label>
+        </div>
+        <div class="row"><button class="btn ghost" type="submit">Guardar cambios</button><button class="btn danger" type="button" id="eDel">Eliminar cliente</button></div>
+      </form>
+    </details>`);
+  const foto = photoInput($("#pFotoBox"), $("#pFoto"));
+  const ref = db.doc("clientes/" + c.id);
+  $("#fPago").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    if (foto.busy) return toast("Espera, la foto se está procesando.");
+    if (!foto.data) return toast("Falta la foto del comprobante.");
+    const k = $("#pPeriodo").value; const b = $("#pBtn"); b.disabled = true; b.textContent = "Guardando…";
+    try {
+      const fid = await guardarFoto(foto.data, "pago");
+      await ref.update({ ["pagos." + k]: { fotoId: fid, fecha: Date.now() } });
+      cerrar(); toast(`Comprobante guardado para ${c.nombre}`);
+    } catch (err){ toast(errMsg(err)); b.disabled = false; b.textContent = "Guardar comprobante"; }
+  });
+  $("#sheet").querySelectorAll("[data-quitar]").forEach(btn => btn.addEventListener("click", async () => {
+    if (btn.dataset.ok !== "1"){ btn.dataset.ok = "1"; btn.textContent = "¿Seguro?"; return; }
+    const k = btn.dataset.quitar; const nuevos = { ...(c.pagos || {}) }; const fid = nuevos[k] && nuevos[k].fotoId; delete nuevos[k];
+    try {
+      const { id: _i, ...body } = c;
+      await ref.set({ ...body, pagos: nuevos });
+      if (fid) await db.doc("fotos/" + fid).delete().catch(() => {});
+      cerrar(); toast("Pago quitado");
+    } catch (err){ toast(errMsg(err)); }
+  }));
+  $("#fEdit").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    try { await ref.update({ nombre: $("#eNombre").value.trim(), campo: $("#eCampo").value.trim(), inicio: $("#eFecha").value }); cerrar(); toast("Cambios guardados"); }
+    catch (err){ toast(errMsg(err)); }
+  });
+  $("#eDel").addEventListener("click", async ev => {
+    const b = ev.currentTarget;
+    if (b.dataset.ok !== "1"){ b.dataset.ok = "1"; b.textContent = "Toca otra vez para eliminar"; return; }
+    try {
+      await ref.delete();
+      for (const p of Object.values(c.pagos || {})) if (p.fotoId) await db.doc("fotos/" + p.fotoId).delete().catch(() => {});
+      cerrar(); toast(`${c.nombre} eliminado`);
+    } catch (err){ toast(errMsg(err)); }
+  });
+}
+
+$("#buscaSalida").addEventListener("input", renderDentro);
+$("#buscaHist").addEventListener("input", renderHist);
+
+/* ---------- borrar fotos de más de 14 días ---------- */
+async function purgarFotos(){
+  try {
+    const corte = Date.now() - KEEP;
+    const snap = await db.collection("fotos").where("tipo", "in", ["entrada","salida"]).where("creado", "<", corte).limit(300).get();
+    for (const d of snap.docs){ await db.doc("fotos/" + d.id).delete(); fotoCache.delete(d.id); }
+    if (snap.size) renderAll();
+  } catch {}
+}
+
+/* ---------- conexión ---------- */
+let diaHoy = "", unsubHoy = null;
+showTab(); renderAll();
+setInterval(() => { if (!$("#inHora").dataset.manual) horaAhora(); renderAll(); if (db && ymd(new Date()) !== diaHoy) subHoy(); }, 30000);
+(async () => {
+  const timer = setTimeout(() => banner("No se puede conectar con la base de datos todavía. Revisa tu conexión."), 10000);
+  db = (window.claude && claude.use) ? await claude.use("db") : null;
+  if (!db){ clearTimeout(timer); banner("Abre esta página desde claude.ai con tu cuenta para guardar y ver los datos."); document.querySelectorAll("form button[type=submit]").forEach(b => b.disabled = true); return; }
+  const onErr = err => { clearTimeout(timer); banner(err && err.code === "revoked" ? "Se perdió el acceso a los datos. Vuelve a abrir la página." : "Hubo un problema al leer los datos. Vuelve a abrir la página."); };
+  const live = s => { if (!s.metadata.fromCache){ clearTimeout(timer); banner(""); } };
+  const rows = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
+  db.collection("movimientos").where("estado", "==", "dentro").onSnapshot(s => { live(s); S.dentro = rows(s); renderStats(); renderDentro(); }, onErr);
+  db.collection("movimientos").orderBy("entrada", "desc").limit(150).onSnapshot(s => { live(s); S.hist = rows(s); renderStats(); renderHist(); }, onErr);
+  db.collection("clientes").onSnapshot(s => { live(s); S.clientes = rows(s).filter(c => c.inicio && c.nombre); renderStats(); renderClientes(); }, onErr);
+  subHoy();
+  purgarFotos();
+})();
+function subHoy(){
+  diaHoy = ymd(new Date()); if (unsubHoy) unsubHoy();
+  const ini = parseYmd(diaHoy).getTime();
+  unsubHoy = db.collection("movimientos").where("entrada", ">=", ini).onSnapshot(s => { S.hoyN = s.size; renderStats(); }, () => { S.hoyN = null; });
+}
+</script>
+</body>
+</html>

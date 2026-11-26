@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17251D">
+<link rel="icon" href="logos/dueno.svg">
+<title>Desarrollos González Pinto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="hrow">
+      <div>
+        <div class="brand">Desarrollos González Pinto</div>
+        <h1 id="title">Cargando…</h1>
+        <div class="sub" id="subtitle"></div>
+      </div>
+    </div>
+  </header>
+  <main id="main" aria-live="polite"></main>
+</div>
+<button class="fab" id="fab" hidden aria-label="Agregar movimiento, reporte o pendiente">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+<nav aria-label="Menú principal" id="navwrap" hidden><div class="in" id="nav"></div></nav>
+<div id="sheet"></div>
+<div id="toast"></div>
+<div id="banner"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
