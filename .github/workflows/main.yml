@@ -1,0 +1,86 @@
+name: Construir DGP
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+# Para poder publicar el APK en "Releases" (el link de instalación)
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      APP_ID: com.desarrollosgp.dueno
+      APP_NOMBRE: DGP
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Preparar la app
+        run: |
+          echo 'export const VARIANT = "dueno";' > www/variant.js
+          # Número de versión y dónde está el link de instalación (para avisar cuando hay versión nueva)
+          echo "export const VERSION = ${{ github.run_number }}; export const REPO = \"${{ github.repository }}\";" > www/version.js
+          node -e 'const fs=require("fs");fs.writeFileSync("capacitor.config.json",JSON.stringify({appId:process.env.APP_ID,appName:process.env.APP_NOMBRE,webDir:"www"},null,2))'
+          cat www/version.js capacitor.config.json
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Crear proyecto Android
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Poner el logo
+        run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          cp -r icons/dueno/* android/app/src/main/res/
+
+      - name: Número de versión
+        run: |
+          cat >> android/app/build.gradle <<'EOF'
+
+          android {
+              defaultConfig {
+                  versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+                  versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+              }
+          }
+          EOF
+
+      - name: Armar APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          # Firma siempre igual, para poder actualizar la app encima sin desinstalar
+          mkdir -p ~/.android && cp ../firma/debug.keystore ~/.android/debug.keystore
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../DGP.apk
+
+      - name: Guardar APK (pestaña Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: DGP
+          path: DGP.apk
+
+      - name: Publicar el link de instalación (Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: DGP versión ${{ github.run_number }}
+          body: "Para instalar: abre este link en el teléfono → https://github.com/${{ github.repository }}/releases/latest/download/DGP.apk"
+          files: DGP.apk
+          make_latest: true
