@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script>window.__NEG="finca";window.__shimReady=new Promise(function(r){window.__shimResolve=r});window.claude={use:function(n){return window.__shimReady.then(function(a){return a.use(n)})}};</script>
+<script>window.__NEG="finca";window.__shimReady=new Promise(function(r){window.__shimResolve=r});window.__dgpClaude={use:function(n){return window.__shimReady.then(function(a){return a.use(n)})}};try{window.claude=window.__dgpClaude}catch(e){}</script>
 <script type="module" src="claude-shim.js"></script>
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>/* App de empleados: sin plata ni salarios */body:not(.encargado) .soloEnc{display:none!important}
 body.encargado [data-act=vender],body.encargado [data-act=ventaLeche],body.encargado [data-act=compraAl],body.encargado [data-act=gastoCult],body.encargado [data-act=gastoA],body.encargado [data-act=nuevaFact],body.encargado [data-act=verMov],body.encargado [data-act=cuenta],body.encargado [data-act=csvM],body.encargado [data-act=verComo],body.encargado .fld:has(#f-precioCompra){display:none!important}</style>
@@ -265,8 +265,8 @@ function listenRep(){const subs={};db.collection("reportes").onSnapshot(snap=>{s
 function listenMine(){if(!MYID)return;const path="reportes/"+MYID+"/items";db.collection(path).onSnapshot(snap=>{const m={};snap.docs.forEach(d=>{m[d.id]=Object.assign({},d.data(),{id:d.id})});queue.filter(o=>o.c===path&&o.d).forEach(o=>{m[o.id]=o.d});MY=m;lsSet("libreta-mis",MY);render()},()=>{})}
 (async()=>{
   drawSync();
-  try{if(window.claude&&claude.use){
-    [db,downloads,assets,user]=await Promise.all([claude.use("db"),claude.use("downloads"),claude.use("assets"),claude.use("user")]);
+  try{if(window.__dgpClaude&&window.__dgpClaude.use){
+    [db,downloads,assets,user]=await Promise.all([window.__dgpClaude.use("db"),window.__dgpClaude.use("downloads"),window.__dgpClaude.use("assets"),window.__dgpClaude.use("user")]);
     let edit=true;if(user){try{edit=await user.canEdit()}catch(e){}try{MYID=await user.id()}catch(e){}}
     ROLE=edit?"dueno":"mandador";lsSet("libreta-rol",ROLE);applyRole();
     drawSync();if(db){listen();if(ROLE==="dueno")listenRep();else listenMine();flush()}render();

@@ -8,8 +8,9 @@ Una sola app para Android, **DGP**, que usan todos. Cada persona entra una vez c
 | **Finca** | Libreta de Finca: animales, leche, bodega, cultivos, notas, recordatorios, reportes y fotos. Sin plata ni salarios. |
 | **Tuche** | Libreta de Tuche: facturas y gastos, con foto. Sin salarios. |
 | **Parqueo** | Parqueo San José: entradas, salidas y clientes mensuales. |
+| **Vinos** | Bodega de Vinos: bodega, oficina, ventas, cobros, gastos, caja y conteos. La cuenta de la bodega abre directo aquí y William, Johan e Irma entran con su PIN. El dueño entra sin PIN desde el Motherboard. |
 
-- Todo lo que se anota en Finca, Tuche y Parqueo le llega al Motherboard al momento (aviso arriba + "Todo lo que anotaron").
+- Todo lo que se anota en Finca, Tuche, Parqueo y Vinos le llega al Motherboard al momento (aviso arriba + "Todo lo que anotaron").
 - Todas las pantallas tienen **Resumen del día** para copiar y pegar en WhatsApp.
 - Solo el dueño ve y cambia **Usuarios**.
 

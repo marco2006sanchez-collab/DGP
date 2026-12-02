@@ -12,7 +12,7 @@ import { LINK_INSTALAR, versionNueva } from "../actualizar.js";
 import { textoActividad, resumenNegocio, diaLargo, rangoDia, moverDia, ymd } from "../resumen.js";
 
 const NEG = window.__NEG;
-const APP_NAMES = { finca: "Libreta de Finca", tuche: "Libreta de Tuche", parqueos: "Parqueo San José" };
+const APP_NAMES = { finca: "Libreta de Finca", tuche: "Libreta de Tuche", parqueos: "Parqueo San José", vinos: "Bodega de Vinos" };
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 // Copia en el teléfono: la finca a veces no tiene señal; lo anotado se sube cuando vuelve
@@ -36,7 +36,7 @@ const wrapP = p => p.catch(e => { throw mapErr(e); });
 // que solo el dueño puede leer (la ve en la app DGP Dueño).
 const cache = new Map();          // última versión conocida de cada documento ("col/id" -> datos)
 let me = { uid: null, nombre: "" };
-const SIN_BITACORA = new Set(["fotos", "actividad", "reportes", "meta"]);
+const SIN_BITACORA = new Set(["fotos", "actividad", "reportes", "meta", "config"]);
 function slim(v, depth) {
   if (v == null || typeof v === "number" || typeof v === "boolean") return v;
   if (typeof v === "string") return v.length > 300 ? undefined : v;
@@ -62,7 +62,8 @@ function bitacora(path, op, nuevo, antes) {
   try {
     if (!me.uid || isOwner) return;
     const seg = path.split("/"); if (seg.length !== 2 || SIN_BITACORA.has(seg[0])) return;
-    const e = { t: Date.now(), uid: me.uid, nombre: me.nombre, neg: NEG, col: seg[0], doc: seg[1], op };
+    // En Vinos varias personas usan la misma cuenta y entran con su PIN: se anota quién entró
+    const e = { t: Date.now(), uid: me.uid, nombre: window.__dgpQuien || me.nombre, neg: NEG, col: seg[0], doc: seg[1], op };
     const d = slim(nuevo), p = slim(antes);
     if (d) e.d = d; if (p) e.p = p;
     // El texto se arma aquí, donde están los nombres de animales y productos
@@ -198,7 +199,7 @@ function bar(multi, mb) {
   r.type = "button"; r.textContent = "Resumen del día"; r.id = "dgp-resumen";
   r.style.cssText = "font:600 13px Inter,system-ui,sans-serif;color:#17251D;background:#CFE6D8;border:0;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer";
   r.onclick = () => resumen(ymd(new Date()));
-  b.append(left, r);
+  if (NEG === "vinos") b.append(left); else b.append(left, r);   // Vinos trae su propio "Resumen del día"
   document.body.prepend(b);
   // Aviso de versión nueva: se baja con el mismo link y se instala encima
   versionNueva().then(v => {
@@ -266,7 +267,8 @@ onAuthStateChanged(auth, async user => {
     fSnap(fDoc(fs, "users/" + user.uid), s => { acc.u = s.exists() ? (s.data().negocios || []) : []; revisar(); }, () => { });
     fSnap(fDoc(fs, "permisos/" + mail), s => { acc.p = s.exists() ? (s.data().negocios || []) : []; revisar(); }, () => { });
   }
-  const opciones = isOwner || negocios.includes("dgp") || negocios.filter(n => ["finca", "tuche", "parqueos"].includes(n)).length > 1;
+  const opciones = isOwner || negocios.includes("dgp") || negocios.filter(n => ["finca", "tuche", "parqueos", "vinos"].includes(n)).length > 1;
+  window.__dgpOwner = isOwner || negocios.includes("dgp");   // el dueño entra a Vinos sin PIN
   const ready = () => { bar(opciones, isOwner || negocios.includes("dgp")); vigilarFotos(); };
   if (document.body) ready(); else document.addEventListener("DOMContentLoaded", ready);
   document.title = APP_NAMES[NEG] + " · DGP";

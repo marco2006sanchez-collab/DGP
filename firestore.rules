@@ -1,7 +1,7 @@
 rules_version = '2';
 // Reglas de seguridad de DGP (Desarrollos González Pinto).
 // Una sola app para todos. El dueño (carlos@mas.cr) decide a qué entra cada persona:
-//   finca, tuche, parqueos o dgp (= el motherboard, ve todo).
+//   finca, tuche, parqueos, vinos o dgp (= el motherboard, ve todo).
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -106,6 +106,12 @@ service cloud.firestore {
     match /apps/parqueos/{col}/{id} {
       allow read: if admin() || tiene('parqueos');
       allow write: if admin() || (tiene('parqueos') && col != 'actividad');
+    }
+
+    // Vinos (Bodega de Vinos): la bodega usa la app completa; William, Johan e Irma entran con PIN dentro de la app.
+    match /apps/vinos/{col}/{id} {
+      allow read: if admin() || tiene('vinos');
+      allow write: if admin() || (tiene('vinos') && col != 'actividad');
     }
 
     // Bitácora: cada app deja aquí lo que se anota. Nadie la cambia ni la borra (solo el motherboard).

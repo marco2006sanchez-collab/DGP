@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script>window.__NEG="parqueos";window.__shimReady=new Promise(function(r){window.__shimResolve=r});window.claude={use:function(n){return window.__shimReady.then(function(a){return a.use(n)})}};</script>
+<script>window.__NEG="parqueos";window.__shimReady=new Promise(function(r){window.__shimResolve=r});window.__dgpClaude={use:function(n){return window.__shimReady.then(function(a){return a.use(n)})}};try{window.claude=window.__dgpClaude}catch(e){}</script>
 <script type="module" src="claude-shim.js"></script>
 
 <meta charset="utf-8">
@@ -577,7 +577,7 @@ showTab(); renderAll();
 setInterval(() => { if (!$("#inHora").dataset.manual) horaAhora(); renderAll(); if (db && ymd(new Date()) !== diaHoy) subHoy(); }, 30000);
 (async () => {
   const timer = setTimeout(() => banner("No se puede conectar con la base de datos todavía. Revisa tu conexión."), 10000);
-  db = (window.claude && claude.use) ? await claude.use("db") : null;
+  db = (window.__dgpClaude && window.__dgpClaude.use) ? await window.__dgpClaude.use("db") : null;
   if (!db){ clearTimeout(timer); banner("Abre esta página desde claude.ai con tu cuenta para guardar y ver los datos."); document.querySelectorAll("form button[type=submit]").forEach(b => b.disabled = true); return; }
   const onErr = err => { clearTimeout(timer); banner(err && err.code === "revoked" ? "Se perdió el acceso a los datos. Vuelve a abrir la página." : "Hubo un problema al leer los datos. Vuelve a abrir la página."); };
   const live = s => { if (!s.metadata.fromCache){ clearTimeout(timer); banner(""); } };
