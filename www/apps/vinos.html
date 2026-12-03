@@ -446,7 +446,7 @@ function autoMap(tipo, headers){
     const sv = saved[c]; if (sv){ const i = headers.findIndex((h, j) => !used.has(j) && sinTilde(h) === sinTilde(sv)); if (i >= 0){ m[c] = i; used.add(i); continue; } }
     let hit = -1;
     for (const w of def.k){ hit = headers.findIndex((h, j) => !used.has(j) && sinTilde(h) === w); if (hit >= 0) break; }
-    if (hit < 0) for (const w of def.k){ hit = headers.findIndex((h, j) => !used.has(j) && sinTilde(h).includes(w)); if (hit >= 0) break; }
+    if (hit < 0) for (const w of def.k){ hit = headers.findIndex((h, j) => !used.has(j) && sinTilde(h).includes(w) && !/^detalles? en/.test(sinTilde(h))); if (hit >= 0) break; }
     if (hit >= 0){ m[c] = hit; used.add(hit); }
   }
   return m;
