@@ -12,7 +12,7 @@ import { LINK_INSTALAR, versionNueva } from "../actualizar.js";
 import { textoActividad, resumenNegocio, diaLargo, rangoDia, moverDia, ymd } from "../resumen.js";
 
 const NEG = window.__NEG;
-const APP_NAMES = { finca: "Libreta de Finca", tuche: "Libreta de Tuche", parqueos: "Parqueo San José", vinos: "Bodega de Vinos" };
+const APP_NAMES = { finca: "Libreta de Finca", tuche: "Libreta de Tuche", parqueos: "Parqueo San José", vinos: "Vino de Dios" };
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 // Copia en el teléfono: la finca a veces no tiene señal; lo anotado se sube cuando vuelve
@@ -36,7 +36,7 @@ const wrapP = p => p.catch(e => { throw mapErr(e); });
 // que solo el dueño puede leer (la ve en la app DGP Dueño).
 const cache = new Map();          // última versión conocida de cada documento ("col/id" -> datos)
 let me = { uid: null, nombre: "" };
-const SIN_BITACORA = new Set(["fotos", "actividad", "reportes", "meta", "config"]);
+const SIN_BITACORA = new Set(["fotos", "actividad", "reportes", "meta", "config", "filas"]);
 function slim(v, depth) {
   if (v == null || typeof v === "number" || typeof v === "boolean") return v;
   if (typeof v === "string") return v.length > 300 ? undefined : v;

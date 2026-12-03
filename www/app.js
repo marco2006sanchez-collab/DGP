@@ -10,14 +10,14 @@ const NEG = [
   { id: "finca", name: "Finca", sub: "Ganado, cultivos y reportes del mandador" },
   { id: "tuche", name: "Tuche", sub: "Back hoe: facturas, gastos y pagos" },
   { id: "parqueos", name: "Parqueos", sub: "Administración de parqueos" },
-  { id: "vinos", name: "Vinos", sub: "Bodega, ventas, cobros y caja" }
+  { id: "vinos", name: "Vinos", sub: "Reportes desde Facture CR" }
 ];
 const VARIANTS = {
   dueno: { name: "DGP Dueño", sub: "Motherboard de tus negocios" },
   finca: { name: "Libreta de Finca", sub: "Reportes de la finca" },
   tuche: { name: "Libreta de Tuche", sub: "Facturas y gastos" },
   parqueos: { name: "Parqueo San José", sub: "Entradas, salidas y mensuales" },
-  vinos: { name: "Bodega de Vinos", sub: "Bodega, ventas y cobros" }
+  vinos: { name: "Vino de Dios", sub: "Reportes desde Facture CR" }
 };
 const VAR = { name: "DGP", sub: "Desarrollos González Pinto" };
 const NEGMAP = Object.fromEntries(NEG.map(n => [n.id, n]));
@@ -26,11 +26,11 @@ const ACCESOS = [
   { id: "finca", name: "Finca", largo: "Finca (Libreta de Finca)" },
   { id: "tuche", name: "Tuche", largo: "Tuche (Libreta de Tuche)" },
   { id: "parqueos", name: "Parqueo", largo: "Parqueo San José" },
-  { id: "vinos", name: "Vinos", largo: "Bodega de Vinos (luego cada quien entra con su PIN)" },
+  { id: "vinos", name: "Vinos", largo: "Vino de Dios (suben el Excel de Facture; cada quien entra con su PIN)" },
   { id: "dgp", name: "Motherboard", largo: "Motherboard (ve todo, como tú)" }
 ];
 // Negocios que tienen su propia app (las de antes). Vinos todavía usa la vista general.
-const APPS = { finca: "Libreta de Finca", tuche: "Libreta de Tuche", parqueos: "Parqueo San José", vinos: "Bodega de Vinos" };
+const APPS = { finca: "Libreta de Finca", tuche: "Libreta de Tuche", parqueos: "Parqueo San José", vinos: "Vino de Dios" };
 const FINCA_INICIAL = {
   animales: [
     { nombre: "Vacas de carne", cantidad: 18 },
@@ -50,7 +50,7 @@ const FINCA_INICIAL = {
 const S = {
   authReady: false, user: null, profile: null, perm: null, perms: [], isOwner: false, esDueno: false, started: false,
   view: "inicio", mov: [], rep: [], pend: [], inv: {}, users: [], planilla: {}, qOffset: 0, iOffset: 0, noAccess: false, confirmPay: null,
-  A: { fincaMovs: [], fincaRep: {}, fincaTrab: [], fincaAni: [], fLeche: [], fAlim: [], fAlmov: [], fCult: [], fTareas: [], fNotas: [], tCobros: [], tFact: [], tGast: [], tPagos: {}, tAj: null, pDentro: [], pHist: [], pCli: [], vVen: [], vGas: [], vMov: [], vVinos: [], vCont: [], act: {} },
+  A: { fincaMovs: [], fincaRep: {}, fincaTrab: [], fincaAni: [], fLeche: [], fAlim: [], fAlmov: [], fCult: [], fTareas: [], fNotas: [], tCobros: [], tFact: [], tGast: [], tPagos: {}, tAj: null, pDentro: [], pHist: [], pCli: [], vImp: [], vFilas: [], vCfg: {}, act: {} },
   loaded: false, sheet: null, busy: false, confirmDel: null,
   authMode: "login", authErr: "", configOk: true
 };
@@ -110,7 +110,7 @@ function totals(neg, mkIn) {
     if (m.tipo === "ingreso") inc += num(m.monto); else if (m.tipo === "gasto") gas += num(m.monto);
   });
   if (S.isOwner && (!neg || neg === "tuche")) { const t = tucheMes(mk); inc += t.inc; gas += t.gas; }
-  if (S.isOwner && (!neg || neg === "vinos")) { const v = vinosMes(mk); inc += v.ventas; gas += v.costo + v.oper; }
+  if (S.isOwner && (!neg || neg === "vinos")) { const v = vinosMes(mk); inc += v.ventas; if (v.costo) gas += v.ventas - v.util; }
   return { inc, gas, bal: inc - gas };
 }
 const aniLabel = id => { const a = (S.A.fincaAll || []).find(x => x.id === id); return a ? "#" + a.arete + (a.nombre ? " " + a.nombre : "") : "animal"; };
@@ -230,11 +230,9 @@ function startOwner() {
   sub(query(collection(db, "apps/parqueos/movimientos"), where("estado", "==", "dentro")), s => { A.pDentro = rows(s); render(); });
   sub(query(collection(db, "apps/parqueos/movimientos"), orderBy("entrada", "desc"), limit(150)), s => { A.pHist = rows(s); render(); });
   sub(collection(db, "apps/parqueos/clientes"), s => { A.pCli = rows(s).filter(c => c.inicio && c.nombre); render(); });
-  sub(collection(db, "apps/vinos/ventas"), s => { A.vVen = rows(s).filter(v => v.fecha); render(); });
-  sub(collection(db, "apps/vinos/gastos"), s => { A.vGas = rows(s).filter(g => g.fecha); render(); });
-  sub(collection(db, "apps/vinos/movimientos"), s => { A.vMov = rows(s); render(); });
-  sub(collection(db, "apps/vinos/vinos"), s => { A.vVinos = rows(s).filter(v => v.nombre); render(); });
-  sub(collection(db, "apps/vinos/conteos"), s => { A.vCont = rows(s); render(); });
+  sub(collection(db, "apps/vinos/imports"), s => { A.vImp = rows(s); render(); });
+  sub(collection(db, "apps/vinos/filas"), s => { A.vFilas = rows(s); render(); });
+  sub(collection(db, "apps/vinos/config"), s => { const a = rows(s).find(d => d.id === "ajustes"); A.vCfg = a || {}; render(); });
   CON_PLANILLA.forEach(neg => unsubs.push(onSnapshot(doc(db, "planilla", neg), d => {
     if (d.exists()) S.planilla[neg] = d.data();
     else if (!d.metadata.fromCache) setDoc(doc(db, "planilla", neg), PLANILLA_INICIAL[neg]).catch(err);
@@ -308,7 +306,7 @@ function showBanner(r) {
 if (auth) {
   onAuthStateChanged(auth, async user => {
     clearSubs(); subscribedKey = "";
-    S.user = user; S.authReady = true; S.mov = []; S.rep = []; S.pend = []; S.users = []; S.inv = {}; S.planilla = {}; S.A = { fincaMovs: [], fincaRep: {}, fincaTrab: [], fincaAni: [], fLeche: [], fAlim: [], fAlmov: [], fCult: [], fTareas: [], fNotas: [], tCobros: [], tFact: [], tGast: [], tPagos: {}, tAj: null, pDentro: [], pHist: [], pCli: [], vVen: [], vGas: [], vMov: [], vVinos: [], vCont: [], act: {} }; S.noAccess = false; S.qOffset = 0; S.profile = null; S.perm = null; S.perms = []; S.loaded = false;
+    S.user = user; S.authReady = true; S.mov = []; S.rep = []; S.pend = []; S.users = []; S.inv = {}; S.planilla = {}; S.A = { fincaMovs: [], fincaRep: {}, fincaTrab: [], fincaAni: [], fLeche: [], fAlim: [], fAlmov: [], fCult: [], fTareas: [], fNotas: [], tCobros: [], tFact: [], tGast: [], tPagos: {}, tAj: null, pDentro: [], pHist: [], pCli: [], vImp: [], vFilas: [], vCfg: {}, act: {} }; S.noAccess = false; S.qOffset = 0; S.profile = null; S.perm = null; S.perms = []; S.loaded = false;
     S.gotProfile = false; S.gotPerm = false;
     S.esDueno = !!(user && user.email && user.email.toLowerCase() === OWNER_EMAIL.toLowerCase());
     S.isOwner = S.esDueno; S.started = false;
@@ -606,47 +604,58 @@ function parqueoStats() {
     '<div class="card stat"><span class="label">Entradas hoy</span><span class="num">' + hoyN + "</span></div>" +
     '<div class="card stat"><span class="label">Clientes mensuales</span><span class="num">' + A.pCli.length + "</span></div></div></section>";
 }
-// ---------- Vinos (Bodega de Vinos): lo que anotan William, Johan e Irma ----------
-const vSaldo = v => Math.max(0, num(v.total) - (v.abonos || []).reduce((a, b) => a + num(b.monto), 0));
-function vinosMes(mk) {
-  const A = S.A, vs = A.vVen.filter(v => String(v.fecha).startsWith(mk));
-  const cst = i => { const c = i.costo != null ? num(i.costo) : num((A.vVinos.find(w => w.id === i.vinoId) || {}).costo); return c; };
-  const ventas = vs.reduce((a, v) => a + num(v.total), 0);
-  const costo = vs.reduce((a, v) => a + (v.items || []).reduce((x, i) => x + num(i.cant) * cst(i), 0), 0);
-  const gs = A.vGas.filter(g => String(g.fecha).startsWith(mk));
-  const oper = gs.filter(g => g.cat !== "Compra de vino").reduce((a, g) => a + num(g.monto), 0);
-  const bot = vs.reduce((a, v) => a + (v.items || []).reduce((x, i) => x + num(i.cant), 0), 0);
-  return { ventas, costo, oper, bot, n: vs.length, util: ventas - costo - oper };
+// ---------- Vinos (Vino de Dios): reportes con los Excel de Facture CR que suben William y Johann ----------
+const sinTildeV = x => String(x == null ? "" : x).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+function vinosData() {
+  const A = S.A, listos = A.vImp.filter(i => i.estado === "listo").sort((a, b) => (b.creado || 0) - (a.creado || 0));
+  const filasDe = id => A.vFilas.filter(f => f.imp === id).sort((a, b) => a.k - b.k).flatMap(f => f.rows || []);
+  const porRango = tipo => { const imps = listos.filter(i => i.tipo === tipo), res = [];
+    imps.forEach((imp, idx) => { const newer = imps.slice(0, idx); filasDe(imp.id).forEach(r => { if (!newer.some(n => r.fecha >= n.desde && r.fecha <= n.hasta)) res.push(r); }); });
+    return res; };
+  const ultimo = tipo => { const imp = listos.find(i => i.tipo === tipo); return { imp: imp || null, filas: imp ? filasDe(imp.id) : [] }; };
+  const vendidos = listos.filter(i => i.tipo === "vendidos").map(imp => ({ imp, filas: filasDe(imp.id) }));
+  return { ventas: porRango("ventas"), salidas: porRango("salidas"), inv: ultimo("inventario"), cob: ultimo("cobrar"), vendidos, listos };
 }
-function vinosStock() {
-  const k = {}, g = id => k[id] || (k[id] = { b: 0, o: 0 });
-  S.A.vMov.forEach(m => { const s = g(m.vinoId), c = num(m.cant);
-    if (m.tipo === "inicial" || m.tipo === "entrada") s.b += c;
-    else if (m.tipo === "salida") { s.b -= c; if (m.destino === "Oficina") s.o += c; }
-    else if (m.tipo === "devolucion") { s.o -= c; s.b += c; }
-    else if (m.tipo === "ajuste") { s.b += num(m.dB); s.o += num(m.dO); } });
-  S.A.vVen.forEach(v => (v.items || []).forEach(i => { g(i.vinoId).o -= num(i.cant); }));
-  return k;
+// Mismo cálculo que la app Vino de Dios: vendido = Reporte de ventas (con IVA); botellas y ganancia = Productos vendidos del mes × costo del inventario (sin IVA)
+function vinosMes(mk) {
+  const D = vinosData(), vm = D.ventas.filter(r => String(r.fecha).startsWith(mk));
+  const key = r => r.codigo ? "c:" + sinTildeV(r.codigo) : "p:" + sinTildeV(r.producto);
+  const fich = {}; D.inv.filas.forEach(r => { const k = key(r); if (!fich[k]) fich[k] = r; const kp = "p:" + sinTildeV(r.producto); if (!fich[kp]) fich[kp] = r; });
+  const V = D.vendidos.find(x => x.imp.desde && x.imp.desde.slice(0, 7) === mk && String(x.imp.hasta).slice(0, 7) === mk);
+  const lineas = V ? V.filas : vm.filter(r => r.producto);
+  let costo = 0, sinIva = 0, ok = lineas.length > 0;
+  lineas.forEach(l => { const f = fich[key(l)] || fich["p:" + sinTildeV(l.producto)]; const iva = f && f.iva != null ? num(f.iva) : 13;
+    sinIva += V ? num(l.total) / (1 + iva / 100) : num(l.total);
+    if (l.costo != null) costo += num(l.costo); else if (f && f.costo != null && l.cant) costo += num(l.cant) * num(f.costo); else if (l.cant) ok = false; });
+  const ventas = vm.length ? vm.reduce((a, r) => a + num(r.total), 0) : lineas.reduce((a, r) => a + num(r.total), 0);
+  const bot = lineas.reduce((a, r) => a + num(r.cant), 0);
+  if (!ok || !costo) costo = 0;
+  return { ventas, costo, bot, n: vm.length, util: costo ? sinIva - costo : 0, conLineas: lineas.length > 0, D };
 }
 function vinosDetalle() {
-  const A = S.A, mk = today().slice(0, 7), m = vinosMes(mk), hoy = today();
-  const pend = A.vVen.filter(v => v.credito && vSaldo(v) > 0), venc = pend.filter(v => v.vence && v.vence < hoy);
-  const st = vinosStock(); let bod = 0, ofi = 0;
-  const bajos = A.vVinos.filter(v => { const s = st[v.id] || { b: 0, o: 0 }; bod += s.b; ofi += s.o; return num(v.minimo) > 0 && s.b + s.o <= num(v.minimo); });
-  const cp = A.vCont.filter(c => c.estado === "pendiente").length;
-  let h = '<section><a class="primary" href="apps/vinos.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;gap:8px">Abrir Bodega de Vinos ›</a><span class="muted" style="text-align:center">Entras como Dueño, sin PIN: ves todo y puedes anular, ajustar y reiniciar PINs.</span></section>';
-  h += '<section><h2>Vinos este mes</h2><div class="grid3">' +
+  const hoy = today(); let mk = hoy.slice(0, 7); let m = vinosMes(mk);
+  const D = m.D;
+  if (!m.ventas && D.ventas.length) { mk = D.ventas.map(r => r.fecha).sort().pop().slice(0, 7); m = vinosMes(mk); }
+  const invPorBod = {}; D.inv.filas.forEach(r => { const b = String(r.bodega || "").replace(/^bodega\s+/i, "").replace(/^(consignaci[oó]n).*\((.+)\)\s*$/i, "$1 $2") || "Bodega"; invPorBod[b] = (invPorBod[b] || 0) + num(r.existencia); });
+  let h = '<section><a class="primary" href="apps/vinos.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;gap:8px">Abrir Vino de Dios ›</a><span class="muted" style="text-align:center">Entras como Dueño, sin PIN: ves todos los reportes.</span></section>';
+  if (!D.listos.length) return h + '<section><div class="card pad" style="font-size:14px;line-height:1.5">Todavía no han subido ningún Excel de Facture CR. Cuando William o Johann lo suban, aquí ves las ventas, la bodega y lo que falta por cobrar.</div></section>';
+  const [y, mo] = mk.split("-").map(Number); const mesTxt = new Date(y, mo - 1, 1).toLocaleDateString("es-CR", { month: "long", year: "numeric" });
+  const cobTot = D.cob.filas.reduce((a, r) => a + num(r.saldo), 0), venc = D.cob.filas.filter(r => r.vence && r.vence < hoy);
+  const bod = D.inv.filas.reduce((a, r) => a + num(r.existencia), 0);
+  const min = (S.A.vCfg && S.A.vCfg.minimos) || {}; const tot = {}; D.inv.filas.forEach(r => { const k = sinTildeV(r.producto); tot[k] = tot[k] || { producto: r.producto, existencia: 0 }; tot[k].existencia += num(r.existencia); });
+  const bajos = Object.entries(tot).filter(([k, r]) => { const x = num(min[k]); return x > 0 && r.existencia <= x; }).map(([, r]) => r);
+  h += '<section><h2>Vino de Dios · ' + esc(mesTxt) + '</h2><div class="grid3">' +
     '<div class="card stat"><span class="label">Vendido</span><span class="num">' + money(m.ventas) + "</span></div>" +
-    '<div class="card stat"><span class="label">Utilidad real</span><span class="num ' + (m.util < 0 ? "neg" : "") + '">' + money(m.util) + "</span></div>" +
-    '<div class="card stat"><span class="label">Botellas vendidas</span><span class="num">' + m.bot + "</span></div>" +
-    '<div class="card stat"><span class="label">Por cobrar</span><span class="num ' + (venc.length ? "neg" : "") + '">' + money(pend.reduce((a, v) => a + vSaldo(v), 0)) + "</span></div>" +
-    '<div class="card stat"><span class="label">En bodega</span><span class="num">' + bod + "</span></div>" +
-    '<div class="card stat"><span class="label">En oficina</span><span class="num">' + ofi + "</span></div></div>" +
-    '<span class="muted">Utilidad real = ventas − costo de las botellas vendidas − gastos de operación.</span></section>';
+    (m.costo ? '<div class="card stat"><span class="label">Ganancia en vinos (sin IVA)</span><span class="num ' + (m.util < 0 ? "neg" : "") + '">' + money(m.util) + "</span></div>" : "") +
+    (m.conLineas ? '<div class="card stat"><span class="label">Botellas vendidas</span><span class="num">' + m.bot + "</span></div>" : "") +
+    (D.cob.imp ? '<div class="card stat"><span class="label">Por cobrar</span><span class="num ' + (venc.length ? "neg" : "") + '">' + money(cobTot) + "</span></div>" : "") +
+    (D.inv.imp ? '<div class="card stat"><span class="label">En bodega</span><span class="num">' + bod + "</span></div>" : "") +
+    "</div>" + (D.inv.imp && Object.keys(invPorBod).length > 1 ? '<span class="muted">Bodegas: ' + Object.entries(invPorBod).map(([b, q]) => esc(b) + " " + q).join(" · ") + "</span>" : "");
+  const ult = D.listos[0];
+  h += '<span class="muted">Datos de Facture CR. Último Excel subido por ' + esc((ult.quien === "johann" ? "Johann" : ult.quien === "william" ? "William" : "Dueño")) + " el " + esc(new Date(ult.creado).toLocaleDateString("es-CR", { day: "numeric", month: "short" })) + ".</span></section>";
   const avisos = [];
-  if (venc.length) avisos.push("Cuentas vencidas: " + venc.map(v => v.cliente + " (" + money(vSaldo(v)) + ")").join(", "));
-  if (bajos.length) avisos.push("Vinos por pedir: " + bajos.map(v => v.nombre).join(", "));
-  if (cp) avisos.push(cp + (cp > 1 ? " conteos físicos" : " conteo físico") + " esperando revisión");
+  if (venc.length) avisos.push("Cuentas vencidas: " + venc.length + " facturas por " + money(venc.reduce((a, r) => a + num(r.saldo), 0)) + " (" + [...new Set(venc.map(r => r.cliente))].slice(0, 5).join(", ") + (new Set(venc.map(r => r.cliente)).size > 5 ? "…" : "") + ")");
+  if (bajos.length) avisos.push("Vinos por pedir: " + bajos.map(r => r.producto).join(", "));
   if (avisos.length) h += '<section><h2>Ojo</h2><div class="card pad" style="font-size:14px;line-height:1.5;display:flex;flex-direction:column;gap:6px">' + avisos.map(a => "<span>• " + esc(a) + "</span>").join("") + "</div></section>";
   return h;
 }
@@ -920,7 +929,7 @@ function informeTexto(d) {
   L.push("Total: entró " + money(d.tot.inc) + ", salió " + money(d.tot.gas) + ", ganancia " + money(d.tot.bal) + ".");
   NEG.forEach(n => {
     const x = d.negs[n.id];
-    if (n.id === "vinos") L.push("• Vinos: vendió " + money(x.inc) + ", costo del vino y gastos " + money(x.gas) + ", utilidad " + money(x.bal) + ".");
+    if (n.id === "vinos") L.push("• Vinos: vendió " + money(x.inc) + ", costo del vino " + money(x.gas) + ", ganancia " + money(x.bal) + " (según Facture CR).");
     else if (n.id === "parqueos") L.push("• Parqueo: " + x.entradas + " entradas registradas" + (x.inc || x.gas ? ", ganancia " + money(x.bal) : "") + ".");
     else L.push("• " + n.name + ": entró " + money(x.inc) + ", salió " + money(x.gas) + ", ganancia " + money(x.bal) + ".");
   });
@@ -935,7 +944,7 @@ function viewInforme() {
     '<button class="x" data-act="inext" aria-label="Mes siguiente"' + (S.iOffset >= 0 ? " disabled" : "") + ">›</button></div></div>" + statCards(d.tot) + "</section>";
   h += '<section><h2>Por negocio</h2><div class="card list">' + NEG.map(n => {
     const x = d.negs[n.id];
-    const det = n.id === "parqueos" ? x.entradas + " entradas registradas" : n.id === "vinos" ? "Vendió " + money(x.inc) + " · Costo y gastos " + money(x.gas) : "Entró " + money(x.inc) + " · Salió " + money(x.gas);
+    const det = n.id === "parqueos" ? x.entradas + " entradas registradas" : n.id === "vinos" ? "Vendió " + money(x.inc) + " · Costo del vino " + money(x.gas) : "Entró " + money(x.inc) + " · Salió " + money(x.gas);
     return '<a class="item" href="#' + n.id + '" style="text-decoration:none;color:inherit;align-items:center"><div class="grow"><span class="t" style="font-weight:600">' + esc(APPS[n.id] || n.name) + '</span><span class="muted">' + det + " · " + x.reps + " reporte" + (x.reps === 1 ? "" : "s") + "</span></div>" +
       (n.id === "parqueos" ? "" : '<span class="amt ' + (x.bal < 0 ? "neg" : "pos") + '">' + money(x.bal) + "</span>") + "</a>";
   }).join("") + "</div></section>";
