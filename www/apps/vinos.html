@@ -555,14 +555,18 @@ function calcMes(D, mk){
   let lineas;   // [{producto, cant, total}]
   if (V) lineas = V.filas.map(r => ({ producto: r.producto, codigo: r.codigo, cant: r.cant, total: r.total }));
   else lineas = vm.filter(r => r.producto).map(r => ({ producto: r.producto, codigo: r.codigo, cant: r.cant, total: r.total, costo: r.costo }));
-  let costo = 0, sinIva = 0, conCosto = lineas.length > 0;
+  /* Ganancia: solo con los vinos que tienen costo en el inventario (si un vino ya no existe en Facture, se deja fuera y se avisa) */
+  let costo = 0, sinIva = 0, sinCosto = 0, ventaSinCosto = 0;
   for (const l of lineas){
     const f = ficha(l); const ivaP = f && f.iva != null ? f.iva : 13;
-    sinIva += V ? (Number(l.total) || 0) / (1 + ivaP / 100) : (Number(l.total) || 0);
-    if (l.costo != null) costo += l.costo; else if (f && f.costo != null && l.cant) costo += l.cant * f.costo; else if (l.cant) conCosto = false;
+    const s = V ? (Number(l.total) || 0) / (1 + ivaP / 100) : (Number(l.total) || 0);
+    if (l.costo != null){ costo += l.costo; sinIva += s; }
+    else if (f && f.costo != null){ costo += (Number(l.cant) || 0) * f.costo; sinIva += s; }
+    else if (l.cant){ sinCosto++; ventaSinCosto += s; }
   }
-  const ganancia = conCosto && costo ? sinIva - costo : null;
-  return { vm, total: total || (V ? sumBy(V.filas, r => r.total) : 0), neto, docs, dev, V, lineas, bot: sumBy(lineas, l => l.cant), costo: conCosto ? costo : null, ganancia, margen: ganancia != null && sinIva ? ganancia / sinIva : null, sinIva };
+  const conCosto = costo > 0 && ventaSinCosto <= (sinIva + ventaSinCosto) * 0.2;
+  const ganancia = conCosto ? sinIva - costo : null;
+  return { vm, total: total || (V ? sumBy(V.filas, r => r.total) : 0), neto, docs, dev, V, lineas, bot: sumBy(lineas, l => l.cant), costo: conCosto ? costo : null, ganancia, margen: ganancia != null && sinIva ? ganancia / sinIva : null, sinIva, sinCosto };
 }
 /* Si el mes va por la mitad, se compara con los mismos días del mes anterior */
 function comparar(D, mk){
@@ -614,6 +618,7 @@ function renderResumen(D, mk){
   const falta = [];
   if (M.vm.length && !M.V && !M.lineas.length) falta.push(`Para ver botellas y ganancia, suban "Productos vendidos" de ${mesNombre(mk)}.`);
   if (M.dev) falta.push(`Incluye devoluciones por ${money(M.dev)}.`);
+  if (M.ganancia != null && M.sinCosto) falta.push(`La ganancia no cuenta ${M.sinCosto} producto${M.sinCosto > 1 ? "s" : ""} que ya no está${M.sinCosto > 1 ? "n" : ""} en el inventario de Facture.`);
   const ult = D.listos[0]; $("#resFuente").textContent = (ult ? `Datos de Facture CR. Último Excel: ${(TIPOS[ult.tipo]?.n || ult.tipo).toLowerCase()}, subido por ${USERS[ult.quien]?.n || ult.quien} el ${fHora(ult.creado).replace(/\.$/, "")}. ` : "") + falta.join(" ");
   const meses = []; for (let i = 5; i >= 0; i--) meses.push(addMes(mk, -i));
   const vals = meses.map(m => calcMes(D, m).total); const mx = Math.max(1, ...vals.map(Math.abs));

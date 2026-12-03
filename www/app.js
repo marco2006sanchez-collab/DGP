@@ -623,10 +623,11 @@ function vinosMes(mk) {
   const fich = {}; D.inv.filas.forEach(r => { const k = key(r); if (!fich[k]) fich[k] = r; const kp = "p:" + sinTildeV(r.producto); if (!fich[kp]) fich[kp] = r; });
   const V = D.vendidos.find(x => x.imp.desde && x.imp.desde.slice(0, 7) === mk && String(x.imp.hasta).slice(0, 7) === mk);
   const lineas = V ? V.filas : vm.filter(r => r.producto);
-  let costo = 0, sinIva = 0, ok = lineas.length > 0;
+  let costo = 0, sinIva = 0, fuera = 0;
   lineas.forEach(l => { const f = fich[key(l)] || fich["p:" + sinTildeV(l.producto)]; const iva = f && f.iva != null ? num(f.iva) : 13;
-    sinIva += V ? num(l.total) / (1 + iva / 100) : num(l.total);
-    if (l.costo != null) costo += num(l.costo); else if (f && f.costo != null && l.cant) costo += num(l.cant) * num(f.costo); else if (l.cant) ok = false; });
+    const s = V ? num(l.total) / (1 + iva / 100) : num(l.total);
+    if (l.costo != null) { costo += num(l.costo); sinIva += s; } else if (f && f.costo != null) { costo += num(l.cant) * num(f.costo); sinIva += s; } else if (l.cant) fuera += s; });
+  const ok = costo > 0 && fuera <= (sinIva + fuera) * 0.2;
   const ventas = vm.length ? vm.reduce((a, r) => a + num(r.total), 0) : lineas.reduce((a, r) => a + num(r.total), 0);
   const bot = lineas.reduce((a, r) => a + num(r.cant), 0);
   if (!ok || !costo) costo = 0;
