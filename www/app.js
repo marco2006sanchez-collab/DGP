@@ -740,7 +740,8 @@ function viewCuenta() {
   const nombre = (S.profile && S.profile.nombre) || S.user.displayName || "";
   let h = '<section><div class="card pad" style="display:flex;flex-direction:column;gap:4px"><strong style="font-size:16px">' + esc(nombre || "Sin nombre") + '</strong><span class="muted">' + esc(S.user.email || "") + "</span></div>" +
     '<span class="muted" style="text-align:center">DGP versión ' + (MI_VERSION || "de prueba") + "</span>" +
-    '<a class="ghost" href="' + (S.isOwner ? "#inicio" : "index.html") + '" style="display:flex;justify-content:center;text-decoration:none;padding:12px">‹ Volver</a></section>';
+    '<a class="ghost" href="' + (S.isOwner ? "#inicio" : "index.html") + '" style="display:flex;justify-content:center;text-decoration:none;padding:12px">‹ Volver</a>' +
+    '<button class="ghost" data-act="salir" style="padding:12px">Cerrar sesión</button></section>';
   if (S.esDueno) return h + '<section><div class="card pad muted" style="font-size:14px">Eres el dueño: tu cuenta no se puede borrar desde aquí.</div></section>';
   h += '<section><h2>Borrar mi cuenta</h2><form class="card pad" id="borrarform" style="display:flex;flex-direction:column;gap:10px">' +
     '<p style="margin:0;font-size:14px;line-height:1.5">Se borra tu cuenta y tu acceso. Lo que anotaste en el trabajo (ordeños, facturas, carros…) se queda, porque es del negocio. Para confirmar, escribe tu contraseña.</p>' +
@@ -1242,6 +1243,7 @@ document.addEventListener("click", e => {
   if (act === "iprev") { S.iOffset -= 1; render(); return; }
   if (act === "inext") { if (S.iOffset < 0) { S.iOffset += 1; render(); } return; }
   if (act === "copiarInforme") return copiar(informeTexto(informeData(monthKeyOff(S.iOffset))), "Informe copiado. Pégalo en WhatsApp.");
+  if (act === "salir") { signOut(auth).then(() => { location.hash = ""; location.reload(); }).catch(() => toast("No se pudo cerrar la sesión.")); return; }
   if (act === "copiarLink") return copiar("Hola, instala la app DGP desde este link (ábrelo en tu teléfono Android): " + LINK_INSTALAR + "\nCuando termine de bajar, tócala para instalar (si pregunta, permite instalar apps de esta fuente). Luego toca \"Soy nuevo: crear cuenta\" y usa tu correo.", "Mensaje copiado. Pégalo en WhatsApp.");
   if (act === "resumen") return openResumen(b.getAttribute("data-neg") || "", today());
   if (act === "rdia") { const s2 = S.sheet; if (!s2) return; const nd = moverDia(s2.dia, Number(b.getAttribute("data-d"))); if (nd > today()) return; return openResumen(s2.neg, nd); }
