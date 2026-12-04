@@ -271,9 +271,11 @@ const sinTilde = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[�
 const USERS = {
   william: { n:"William", rol:"Administrador", tabs:["subir","resumen","ventas","bodega","cobros"] },
   johann:  { n:"Johann", rol:"Asistente", tabs:["subir","resumen","ventas","bodega","cobros"] },
+  marco:   { n:"Marco", rol:"Sube los reportes de Facture", tabs:["subir","resumen","ventas","bodega","cobros"] },
   dueno:   { n:"Don Carlos", rol:"Dueño", tabs:["resumen","ventas","bodega","cobros","subir"] }
 };
-const JEFES = ["william","dueno"];
+const JEFES = ["william","marco","dueno"];
+const nombreDe = q => USERS[q]?.n || USERS[String(q || "").toLowerCase()]?.n || q || "—";
 const TABINFO = {
   resumen:{ t:"Resumen", i:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>' },
   ventas: { t:"Ventas", i:'<path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.6L21 7H6"/><circle cx="10" cy="20.5" r="1"/><circle cx="18" cy="20.5" r="1"/>' },
@@ -619,7 +621,7 @@ function renderResumen(D, mk){
   if (M.vm.length && !M.V && !M.lineas.length) falta.push(`Para ver botellas y ganancia, suban "Productos vendidos" de ${mesNombre(mk)}.`);
   if (M.dev) falta.push(`Incluye devoluciones por ${money(M.dev)}.`);
   if (M.ganancia != null && M.sinCosto) falta.push(`La ganancia no cuenta ${M.sinCosto} producto${M.sinCosto > 1 ? "s" : ""} que ya no está${M.sinCosto > 1 ? "n" : ""} en el inventario de Facture.`);
-  const ult = D.listos[0]; $("#resFuente").textContent = (ult ? `Datos de Facture CR. Último Excel: ${(TIPOS[ult.tipo]?.n || ult.tipo).toLowerCase()}, subido por ${USERS[ult.quien]?.n || ult.quien} el ${fHora(ult.creado).replace(/\.$/, "")}. ` : "") + falta.join(" ");
+  const ult = D.listos[0]; $("#resFuente").textContent = (ult ? `Datos de Facture CR. Último Excel: ${(TIPOS[ult.tipo]?.n || ult.tipo).toLowerCase()}, subido por ${nombreDe(ult.quien)} el ${fHora(ult.creado).replace(/\.$/, "")}. ` : "") + falta.join(" ");
   const meses = []; for (let i = 5; i >= 0; i--) meses.push(addMes(mk, -i));
   const vals = meses.map(m => calcMes(D, m).total); const mx = Math.max(1, ...vals.map(Math.abs));
   $("#resBars").innerHTML = meses.map((m, i) => `<div class="bar${m === mk ? " cur" : ""}"><span>${esc(mesCorto(m))}</span><span class="track"><span class="fill" style="width:${(Math.max(0, vals[i]) / mx * 100).toFixed(1)}%"></span></span><span class="v">${vals[i] ? money(vals[i]) : "—"}</span></div>`).join("");
@@ -714,8 +716,8 @@ function renderImports(D){
   const ult = t => L.find(i => i.tipo === t && i.estado === "listo");
   const hace = ms => { const d = Math.floor((Date.now() - ms) / 864e5); return d <= 0 ? "hoy" : d === 1 ? "ayer" : `hace ${d} días`; };
   $("#impCheck").innerHTML = ["ventas","vendidos","inventario","cobrar"].map(t => { const u = ult(t); const viejo = !u || Date.now() - u.creado > 8 * 864e5;
-    return `<div class="item"><div><b>${esc(TIPOS[t].n)}</b><div class="meta">${u ? `Último: ${hace(u.creado)}, por ${esc(USERS[u.quien]?.n || u.quien)}${u.desde ? ` · ${fFecha(u.desde)} al ${fFecha(u.hasta)}` : ""}` : "Todavía no se ha subido"}</div></div><span class="tag ${viejo ? "warn" : "ok"}">${viejo ? "Toca subir" : "Al día"}</span></div>`; }).join("");
-  $("#impList").innerHTML = L.length ? L.map(i => `<div class="item"><div><b>${esc(TIPOS[i.tipo]?.n || i.tipo)}</b>${i.estado !== "listo" ? '<span class="tag warn">Incompleto</span>' : ""}<div class="meta">${esc(i.archivo)} · ${num(i.filas)} filas${i.desde ? ` · ${fFecha(i.desde)} al ${fFecha(i.hasta)}` : ""}</div><div class="meta">Subido por <b>${esc(USERS[i.quien]?.n || i.quien)}</b> el ${fHora(i.creado)}</div></div>${JEFES.includes(me) ? `<button class="btn danger small" type="button" data-delimp="${esc(i.id)}">Borrar</button>` : ""}</div>`).join("") : `<p class="note">Todavía no se ha subido ningún archivo.</p>`;
+    return `<div class="item"><div><b>${esc(TIPOS[t].n)}</b><div class="meta">${u ? `Último: ${hace(u.creado)}, por ${esc(nombreDe(u.quien))}${u.desde ? ` · ${fFecha(u.desde)} al ${fFecha(u.hasta)}` : ""}` : "Todavía no se ha subido"}</div></div><span class="tag ${viejo ? "warn" : "ok"}">${viejo ? "Toca subir" : "Al día"}</span></div>`; }).join("");
+  $("#impList").innerHTML = L.length ? L.map(i => `<div class="item"><div><b>${esc(TIPOS[i.tipo]?.n || i.tipo)}</b>${i.estado !== "listo" ? '<span class="tag warn">Incompleto</span>' : ""}<div class="meta">${esc(i.archivo)} · ${num(i.filas)} filas${i.desde ? ` · ${fFecha(i.desde)} al ${fFecha(i.hasta)}` : ""}</div><div class="meta">Subido por <b>${esc(nombreDe(i.quien))}</b> el ${fHora(i.creado)}</div></div>${JEFES.includes(me) ? `<button class="btn danger small" type="button" data-delimp="${esc(i.id)}">Borrar</button>` : ""}</div>`).join("") : `<p class="note">Todavía no se ha subido ningún archivo.</p>`;
 }
 $("#impList").addEventListener("click", async e => {
   const b = e.target.closest("[data-delimp]"); if (!b) return; if (!dosToques(b, "¿Seguro?")) return;
@@ -733,7 +735,10 @@ $("#file").addEventListener("change", async () => {
   let hojas;
   try {
     const buf = await f.arrayBuffer(); const u = new Uint8Array(buf);
-    if (u[0] === 0x50 && u[1] === 0x4b) hojas = await readXlsx(buf);
+    if (u[0] === 0x50 && u[1] === 0x4b){
+      if (typeof DecompressionStream === "undefined") return toast("Este teléfono necesita actualizarse (iOS 16.4 o más nuevo) para leer Excel. Mientras tanto, súbelo desde una computadora.");
+      hojas = await readXlsx(buf);
+    }
     else if (u[0] === 0xD0 && u[1] === 0xCF) return toast("Ese Excel es del formato viejo (.xls). En Facture expórtalo como .xlsx o CSV.");
     else hojas = readCsv(new TextDecoder().decode(buf));
   } catch { return toast("No se pudo leer ese archivo. Expórtalo de nuevo como .xlsx o CSV."); }

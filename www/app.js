@@ -639,7 +639,7 @@ function vinosDetalle() {
   if (!m.ventas && D.ventas.length) { mk = D.ventas.map(r => r.fecha).sort().pop().slice(0, 7); m = vinosMes(mk); }
   const invPorBod = {}; D.inv.filas.forEach(r => { const b = String(r.bodega || "").replace(/^bodega\s+/i, "").replace(/^(consignaci[oó]n).*\((.+)\)\s*$/i, "$1 $2") || "Bodega"; invPorBod[b] = (invPorBod[b] || 0) + num(r.existencia); });
   let h = '<section><a class="primary" href="apps/vinos.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;gap:8px">Abrir Vino de Dios ›</a><span class="muted" style="text-align:center">Entras como Dueño, sin PIN: ves todos los reportes.</span></section>';
-  if (!D.listos.length) return h + '<section><div class="card pad" style="font-size:14px;line-height:1.5">Todavía no han subido ningún Excel de Facture CR. Cuando William o Johann lo suban, aquí ves las ventas, la bodega y lo que falta por cobrar.</div></section>';
+  if (!D.listos.length) return h + '<section><div class="card pad" style="font-size:14px;line-height:1.5">Todavía no han subido ningún Excel de Facture CR. Cuando lo suban, aquí ves las ventas, la bodega y lo que falta por cobrar.</div></section>';
   const [y, mo] = mk.split("-").map(Number); const mesTxt = new Date(y, mo - 1, 1).toLocaleDateString("es-CR", { month: "long", year: "numeric" });
   const cobTot = D.cob.filas.reduce((a, r) => a + num(r.saldo), 0), venc = D.cob.filas.filter(r => r.vence && r.vence < hoy);
   const bod = D.inv.filas.reduce((a, r) => a + num(r.existencia), 0);
@@ -653,7 +653,7 @@ function vinosDetalle() {
     (D.inv.imp ? '<div class="card stat"><span class="label">En bodega</span><span class="num">' + bod + "</span></div>" : "") +
     "</div>" + (D.inv.imp && Object.keys(invPorBod).length > 1 ? '<span class="muted">Bodegas: ' + Object.entries(invPorBod).map(([b, q]) => esc(b) + " " + q).join(" · ") + "</span>" : "");
   const ult = D.listos[0];
-  h += '<span class="muted">Datos de Facture CR. Último Excel subido por ' + esc((ult.quien === "johann" ? "Johann" : ult.quien === "william" ? "William" : "Dueño")) + " el " + esc(new Date(ult.creado).toLocaleDateString("es-CR", { day: "numeric", month: "short" })) + ".</span></section>";
+  h += '<span class="muted">Datos de Facture CR. Último Excel subido por ' + esc(({ johann: "Johann", william: "William", marco: "Marco", dueno: "Don Carlos" })[String(ult.quien || "").toLowerCase()] || "Dueño") + " el " + esc(new Date(ult.creado).toLocaleDateString("es-CR", { day: "numeric", month: "short" })) + ".</span></section>";
   const avisos = [];
   if (venc.length) avisos.push("Cuentas vencidas: " + venc.length + " facturas por " + money(venc.reduce((a, r) => a + num(r.saldo), 0)) + " (" + [...new Set(venc.map(r => r.cliente))].slice(0, 5).join(", ") + (new Set(venc.map(r => r.cliente)).size > 5 ? "…" : "") + ")");
   if (bajos.length) avisos.push("Vinos por pedir: " + bajos.map(r => r.producto).join(", "));
